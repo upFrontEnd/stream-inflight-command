@@ -99,7 +99,13 @@ export async function fetchAnnouncements() {
 }
 
 async function botJson(path, init) {
-  const res = await fetch(`${botUrl()}${path}`, init);
+  let res;
+  try {
+    res = await fetch(`${botUrl()}${path}`, init);
+  } catch {
+    // Erreur réseau ("Failed to fetch") : rien n'écoute sur le port du bot.
+    throw new Error(`Bot injoignable sur ${botUrl()} : lance-le avec « bun run dev » (ou « bun run bot »), puis recharge la page.`);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error ?? `Le bot a répondu ${res.status}`);
