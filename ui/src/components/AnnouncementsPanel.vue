@@ -19,7 +19,10 @@
               Messages
               <span class="badge badge--neutral">{{ announcements.length }}</span>
             </h2>
-            <p class="card__subtitle">Postés à tour de rôle, dans cet ordre</p>
+            <p class="card__subtitle">
+              Postés à tour de rôle, dans cet ordre
+              <template v-if="mode === 'readonly'"> · lecture seule, connecte GitHub pour en ajouter</template>
+            </p>
           </div>
         </div>
 
@@ -78,7 +81,7 @@
         <div class="card__header">
           <div>
             <h2 class="card__title">Connecter GitHub</h2>
-            <p class="card__subtitle">Pour modifier les annonces sans bot</p>
+            <p class="card__subtitle">Pour ajouter, modifier ou supprimer des messages sans bot</p>
           </div>
         </div>
         <p class="muted card__text">
