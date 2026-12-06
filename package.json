@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n worker,ui -c blue,green \"bun run dev:worker\" \"bun run dev:ui\"",
+    "dev": "concurrently -n worker,ui,bot -c blue,green,magenta \"bun run dev:worker\" \"bun run dev:ui\" \"bun run bot\"",
     "dev:worker": "wrangler dev --config worker/wrangler.toml",
     "deploy:worker": "wrangler deploy --config worker/wrangler.toml",
     "dev:ui": "vite --config ui/vite.config.js",
