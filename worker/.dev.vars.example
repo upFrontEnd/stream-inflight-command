@@ -5,3 +5,10 @@ SIMBRIEF_USERNAME=your_simbrief_username
 # simplement celui qui manque.
 VATSIM_CID=your_vatsim_cid
 IVAO_VID=your_ivao_vid
+
+# Annonces depuis le dashboard sans bot (README, section 10). Facultatif en
+# local : sans ces valeurs, les routes /api/announcements répondent 503.
+ADMIN_PASSWORD=un_mot_de_passe_long
+GITHUB_APP_ID=123456
+# Contenu du .pem de l'App, sur une ligne avec des \n à la place des retours.
+GITHUB_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----"

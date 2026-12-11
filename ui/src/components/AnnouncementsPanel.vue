@@ -21,7 +21,7 @@
             </h2>
             <p class="card__subtitle">
               Postés à tour de rôle, dans cet ordre
-              <template v-if="mode === 'readonly'"> · lecture seule, connecte GitHub pour en ajouter</template>
+              <template v-if="mode === 'readonly'"> · lecture seule, connecte-toi pour en ajouter</template>
             </p>
           </div>
         </div>
@@ -80,30 +80,24 @@
       <form v-if="mode === 'readonly'" class="card" @submit.prevent="handleConnect">
         <div class="card__header">
           <div>
-            <h2 class="card__title">Connecter GitHub</h2>
+            <h2 class="card__title">Se connecter</h2>
             <p class="card__subtitle">Pour ajouter, modifier ou supprimer des messages sans bot</p>
           </div>
         </div>
         <p class="muted card__text">
           Sans bot, les messages sont envoyés par GitHub Actions (toutes les
-          {{ ANNOUNCE_INTERVAL_MINUTES }} min pendant le live). Pour les modifier ici, le
-          dashboard a besoin d'un jeton GitHub, à créer une seule fois :
+          {{ ANNOUNCE_INTERVAL_MINUTES }} min pendant le live). Pour les modifier ici,
+          saisis le mot de passe admin défini dans le Worker (<code>ADMIN_PASSWORD</code>).
         </p>
-        <ol class="steps">
-          <li><a :href="TOKEN_CREATE_URL" target="_blank" rel="noopener">Ouvre la page de création du jeton</a></li>
-          <li>« Repository access » : <strong>Only select repositories</strong> → <code>{{ REPO_NAME }}</code></li>
-          <li>« Permissions » : <strong>Contents</strong> et <strong>Actions</strong> en « Read and write » (normalement déjà cochés)</li>
-          <li>« Generate token », puis colle-le ci-dessous</li>
-        </ol>
         <div class="field">
-          <label class="field__label" for="github-token">Jeton GitHub</label>
-          <input id="github-token" v-model="tokenInput" class="input input--code" type="text" placeholder="github_pat_…" required autocomplete="off" spellcheck="false" />
-          <span class="field__hint">Le jeton reste uniquement dans ce navigateur.</span>
+          <label class="field__label" for="admin-password">Mot de passe admin</label>
+          <input id="admin-password" v-model="passwordInput" class="input" type="password" required autocomplete="current-password" />
+          <span class="field__hint">Mémorisé dans ce navigateur, sans date d'expiration.</span>
         </div>
         <div class="card__actions">
           <button type="submit" class="btn btn--primary btn--block" :disabled="connecting">
             <AdminIcon name="key" :size="18" />
-            {{ connecting ? 'Vérification…' : 'Connecter' }}
+            {{ connecting ? 'Vérification…' : 'Se connecter' }}
           </button>
         </div>
       </form>
@@ -130,7 +124,7 @@
             </button>
             <button v-if="mode === 'github'" type="button" class="btn btn--ghost btn--block" @click="handleDisconnect">
               <AdminIcon name="logout" :size="18" />
-              Déconnecter GitHub
+              Se déconnecter
             </button>
           </div>
         </section>
@@ -169,11 +163,9 @@ import {
   fetchAnnounceSchedule,
   testAnnouncement,
 } from '../js/api.js';
-import { TOKEN_CREATE_URL, setGithubToken, verifyGithubToken } from '../js/github-announcements.js';
+import { setAdminPassword, verifyAdminPassword } from '../js/github-announcements.js';
 import AdminIcon from './AdminIcon.vue';
 
-const GITHUB_REPO = import.meta.env.VITE_GITHUB_REPO ?? 'upFrontEnd/stream-inflight-command';
-const REPO_NAME = GITHUB_REPO.split('/')[1];
 const ANNOUNCE_INTERVAL_MINUTES = import.meta.env.VITE_ANNOUNCE_INTERVAL_MINUTES ?? '30';
 const GITHUB_LIVE_TEXT =
   'Enregistré sur GitHub : chaque modification est prise en compte à l\'envoi suivant. ' +
@@ -189,7 +181,7 @@ function formatCountdown(ms) {
 
 const announcements = ref([]);
 const mode = ref('readonly');
-const tokenInput = ref('');
+const passwordInput = ref('');
 const connecting = ref(false);
 const saving = ref(false);
 const listError = ref('');
@@ -297,15 +289,15 @@ async function handleAdd() {
 }
 
 async function handleConnect() {
-  const token = tokenInput.value.trim();
-  if (!token) return;
+  const password = passwordInput.value;
+  if (!password) return;
   connecting.value = true;
-  actionStatus.value = 'Vérification du jeton…';
+  actionStatus.value = 'Vérification du mot de passe…';
   actionError.value = false;
   try {
-    await verifyGithubToken(token);
-    setGithubToken(token);
-    tokenInput.value = '';
+    await verifyAdminPassword(password);
+    setAdminPassword(password);
+    passwordInput.value = '';
     actionStatus.value = '';
     await loadList();
   } catch (err) {
@@ -317,7 +309,7 @@ async function handleConnect() {
 }
 
 async function handleDisconnect() {
-  setGithubToken('');
+  setAdminPassword('');
   actionStatus.value = '';
   await loadList();
 }

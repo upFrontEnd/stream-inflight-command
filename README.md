@@ -28,6 +28,8 @@ stream-command/
 │   ├── vatsim.js                           Recherche un pilote sur le flux public VATSIM
 │   ├── ivao.js                             Recherche un pilote sur le flux public IVAO (Whazzup)
 │   ├── eta.js                              Calcule et formate l'ETA (!eta)
+│   ├── announcements.js                    Annonces modifiées depuis le dashboard en ligne (sans bot)
+│   ├── github-app.js                       Accès à l'API GitHub via une GitHub App (jetons renouvelés seuls)
 │   └── commands.js                         Formatage du texte renvoyé par chaque commande
 ├── ui/
 │   ├── vite.config.js                      Config Vite (root fixé sur ce dossier, port 5183)
@@ -46,7 +48,7 @@ stream-command/
 │       │   └── admin-bg.webp               Capture de vol en fond
 │       ├── js/
 │       │   ├── api.js                      Appels au Worker et au bot
-│       │   ├── github-announcements.js     Annonces modifiées via l'API GitHub (sans bot)
+│       │   ├── github-announcements.js     Annonces modifiées via le Worker (sans bot)
 │       │   └── use-admin-nav.js            Page affichée, synchronisée avec l'ancre de l'URL
 │       ├── overlay/                        Overlay sons (Browser Source OBS)
 │       └── scss/
@@ -408,13 +410,41 @@ du secret. Il n'y a donc aucun token qui expire à gérer.
 
 **Modifier les messages** : depuis l'onglet **Annonces** du dashboard en
 ligne, comme avec le bot (ajouter, modifier, supprimer, "Tester maintenant").
-La première fois, la carte "Connecter GitHub" demande un jeton GitHub :
-le lien fourni ouvre la page de création déjà pré-remplie (permissions
-Contents et Actions en écriture, valable 1 an). Il reste seulement à choisir
-"Only select repositories" → ce repo, puis à coller le jeton généré. Il est
-gardé dans ce navigateur uniquement. Chaque modification est un commit sur
-`bot/announcements.json`, prise en compte dès l'envoi suivant. À l'expiration
-du jeton, la carte de connexion réapparaît.
+Le dashboard passe par le Worker, qui écrit dans le repo au nom d'une
+**GitHub App** : à chaque besoin, il fabrique lui-même un jeton GitHub d'une
+heure à partir de la clé privée de l'App. Aucun jeton à recoller, rien
+n'expire. Chaque modification est un commit sur `bot/announcements.json`,
+prise en compte dès l'envoi suivant. Dans le dashboard, la carte "Se
+connecter" demande seulement le mot de passe admin, une fois par navigateur.
+
+**Mise en place de l'App (une fois)** :
+
+1. Sur GitHub, Settings → Developer settings → GitHub Apps → **New GitHub
+   App**. Nom libre (ex : `stream-inflight-command-annonces`), Homepage URL :
+   l'URL du repo. Décoche **Webhook → Active**. Dans "Repository
+   permissions" : **Contents** et **Actions** en "Read and write". "Where can
+   this GitHub App be installed?" : **Only on this account**. Crée l'App.
+2. Sur la page de l'App, note l'**App ID**, puis "Private keys" → **Generate
+   a private key** (un fichier `.pem` est téléchargé).
+3. "Install App" (menu de gauche) → Install → **Only select repositories** →
+   ce repo.
+4. Enregistre les secrets du Worker, puis redéploie-le :
+
+   ```powershell
+   bun scripts/run-with-node22.mjs bunx wrangler secret put GITHUB_APP_ID --config worker/wrangler.toml
+   Get-Content -Raw chemin\vers\cle.pem | bun scripts/run-with-node22.mjs bunx wrangler secret put GITHUB_APP_PRIVATE_KEY --config worker/wrangler.toml
+   bun scripts/run-with-node22.mjs bunx wrangler secret put ADMIN_PASSWORD --config worker/wrangler.toml
+   bun run deploy:worker
+   ```
+
+   Choisis un mot de passe admin long, car c'est lui qui protège l'écriture
+   dans le repo. Une fois le secret enregistré, supprime le `.pem` (tu
+   pourras en générer un autre au besoin). Si le repo change de nom,
+   modifie `GITHUB_REPO` dans `worker/wrangler.toml`.
+
+L'ancien jeton GitHub "fine-grained" créé pour le dashboard ne sert plus :
+tu peux le supprimer dans Settings → Developer settings → Personal access
+tokens.
 
 Limites : GitHub ne garantit pas l'heure exacte des tâches planifiées, un
 message peut partir avec quelques minutes de retard. Sur un repo public,
@@ -440,6 +470,7 @@ bun run deploy:worker
 | `/meteo`         | METAR brut départ/arrivée (aviationweather.gov) |
 | `/eta`           | ETA en direct via IVAO ou VATSIM (whazzup/data feed) |
 | `/api/preview`   | JSON structuré : les 5 commandes + données brutes |
+| `/api/announcements` | Annonces sans bot (GET, POST, PUT/DELETE `/<id>`, POST `/test`), mot de passe admin requis |
 
 ## <img src="docs/banners/routes-bot.png" alt="Routes exposées par le bot" height="28" /> (`http://localhost:4242`)
 

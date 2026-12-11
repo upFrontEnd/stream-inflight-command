@@ -2,10 +2,14 @@ import { fetchSimbriefData } from './simbrief.js';
 import { fetchMetars, formatMeteoText } from './metar.js';
 import { formatVol, formatAppareil, formatPlandevol } from './commands.js';
 import { findEta, formatEtaText } from './eta.js';
+import { handleAnnouncements } from './announcements.js';
 
+// Origine libre : l'authentification passe par un en-tête Authorization, pas
+// par des cookies, donc aucun autre site ne peut agir à la place du dashboard.
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'access-control-allow-headers': 'Authorization, Content-Type',
 };
 
 function textResponse(body, status = 200) {
@@ -72,6 +76,12 @@ export default {
 
     if (url.pathname === '/api/preview') {
       return jsonResponse(await buildPreview(env));
+    }
+
+    const announcements = url.pathname.match(/^\/api\/announcements(\/.*)?$/);
+    if (announcements) {
+      const { status, body } = await handleAnnouncements(request, env, announcements[1] ?? '');
+      return jsonResponse(body, status);
     }
 
     if (!env.SIMBRIEF_USERNAME) {

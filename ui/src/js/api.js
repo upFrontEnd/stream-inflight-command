@@ -1,6 +1,6 @@
 import {
-  getGithubToken,
-  setGithubToken,
+  getAdminPassword,
+  setAdminPassword,
   listGithubAnnouncements,
   addGithubAnnouncement,
   updateGithubAnnouncement,
@@ -61,7 +61,7 @@ export async function uploadSound({ category, command, file }) {
 
 // Trois façons de gérer les annonces, choisies au chargement de la liste :
 // - "bot"      : le bot local répond, tout passe par son API ;
-// - "github"   : pas de bot, mais un jeton GitHub est enregistré : le dashboard
+// - "github"   : pas de bot, mais le mot de passe admin est enregistré : le Worker
 //                modifie bot/announcements.json dans le repo (envoi par GitHub Actions) ;
 // - "readonly" : ni l'un ni l'autre, on affiche la liste publiée avec le site.
 let announcementsMode = 'readonly';
@@ -79,14 +79,16 @@ export async function fetchAnnouncements() {
     }
   }
 
-  if (getGithubToken()) {
+  if (getAdminPassword()) {
     try {
       const list = await listGithubAnnouncements();
       announcementsMode = 'github';
       return { list, mode: announcementsMode };
     } catch (err) {
+      // Seul un mot de passe refusé (changé côté Worker) le fait oublier ;
+      // une panne du Worker ou de GitHub n'oblige pas à le ressaisir.
       if (err.status !== 401) throw err;
-      setGithubToken(''); // jeton expiré ou révoqué : on réaffiche la connexion
+      setAdminPassword('');
     }
   }
 
